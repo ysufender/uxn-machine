@@ -1,0 +1,4 @@
+#!/usr/bin/sh -e
+
+ghdl -a $1.vhdl
+ghdl gen-makefile $1 >> Makefile
