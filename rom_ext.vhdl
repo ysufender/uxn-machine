@@ -36,6 +36,8 @@ architecture Wiring of rom_ext is
     end component;
 
     type cell_dat_arr_t is array (0 to 255) of bit_vector(7 downto 0);
+    type or_tree_t      is array (0 to 254) of bit_vector(7 downto 0);
+
     type bank_dat_arr_t is array (0 to 255) of cell_dat_arr_t;
     type bank_sel_arr_t is array (0 to 255) of bit_vector(255 downto 0);
 
@@ -69,8 +71,8 @@ architecture Wiring of rom_ext is
 
     signal cell_dat       : bank_dat_arr_t;
     signal cell_or_chain  : bank_dat_arr_t;
-    signal block_dat      : cell_dat_arr_t;
-    signal block_or_chain: cell_dat_arr_t;
+    signal bank_dat       : cell_dat_arr_t;
+    signal or_tree        : or_tree_t;
 begin
     row_dmux : demux8x256 port map ( DAT => ADR(15 downto 8), DEMUX => row );
     col_dmux : demux8x256 port map ( DAT => ADR(7 downto 0),  DEMUX => col );
@@ -89,14 +91,21 @@ begin
             cell_or_chain(i)(j) <= cell_or_chain(i)(j - 1) or cell_dat(i)(j);
         end generate cell_or_gen;
 
-        block_dat(i) <= cell_or_chain(i)(255);
+        bank_dat(i) <= cell_or_chain(i)(255);
     end generate gen_rom_blocks;
 
-    block_or_chain(0) <= block_dat(0);
-    block_or_gen : for i in 1 to 255 generate
-        block_or_chain(i) <= block_or_chain(i - 1) or block_dat(i);
-    end generate block_or_gen;
+    or_gen_layer0 : for i in 0 to 127 generate
+        or_tree(i) <= bank_dat(2 * i) or bank_dat(2 * i + 1);
+    end generate or_gen_layer0;
 
-    DAT <= block_or_chain(255);
+    or_gen_complete : for i in 6 downto 0 generate
+        constant dst_off : integer := 256 - (2 ** (i + 1));
+        constant src_off : integer := 256 - (2 ** (i + 2));
+    begin
+        or_gen_layer : for j in 0 to (2 ** i) - 1 generate
+            or_tree(dst_off + j) <= or_tree(src_off + 2 * j) or or_tree(src_off + 2 * j + 1);
+        end generate or_gen_layer;
+    end generate or_gen_complete;
+
+    DAT <= or_tree(254);
 end Wiring;
-

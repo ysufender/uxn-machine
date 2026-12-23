@@ -1,0 +1,66 @@
+entity ram_opt is
+    port ( ADR : in  bit_vector(15 downto 0);
+           PL  : in  bit_vector(7 downto 0);
+           CLK : in  bit;
+           -- Read (7), Write (6), Invert (5), ShiftR (4), ShiftL (3), Inc (2), Dcr (1), Reset (0)
+           FLG : in  bit_vector(7 downto 0);
+           DAT : out bit_vector(7 downto 0));
+end ram_opt;
+
+architecture Behavioral of ram_opt is
+    type mem_t is array (0 to 65535) of bit_vector(7 downto 0);
+    signal mem : mem_t := (others => (others => '0'));
+
+    function to_int(v : bit_vector) return natural is
+        variable res : natural := 0;
+    begin
+        for i in v'range loop
+            res := res * 2 + bit'pos(v(i));
+        end loop;
+        return res;
+    end function to_int;
+
+    function to_bv8(n : integer) return bit_vector is
+        variable res : bit_vector(7 downto 0);
+        variable val : integer := n mod 256;
+    begin
+        if val < 0 then
+            val := val + 256;
+        end if;
+        for i in 0 to 7 loop
+            res(i) := bit'val(val mod 2);
+            val := val / 2;
+        end loop;
+        return res;
+    end function to_bv8;
+
+begin
+    process(CLK)
+        variable addr_i : natural;
+        variable cur    : bit_vector(7 downto 0);
+    begin
+        if CLK'event and CLK = '1' then
+            addr_i := to_int(ADR);
+            cur    := mem(addr_i);
+
+            if FLG(0) = '1' then
+                mem(addr_i) <= (others => '0');
+            elsif FLG(6) = '1' then
+                mem(addr_i) <= PL;
+            elsif FLG(5) = '1' then
+                mem(addr_i) <= not cur;
+            elsif FLG(4) = '1' then
+                mem(addr_i) <= '0' & cur(7 downto 1);
+            elsif FLG(3) = '1' then
+                mem(addr_i) <= cur(6 downto 0) & '0';
+            elsif FLG(2) = '1' then
+                mem(addr_i) <= to_bv8(to_int(cur) + 1);
+            elsif FLG(1) = '1' then
+                mem(addr_i) <= to_bv8(to_int(cur) - 1);
+            end if;
+        end if;
+    end process;
+
+    DAT <= mem(to_int(ADR)) when FLG(7) = '1' else (others => '0');
+end Behavioral;
+

@@ -8,7 +8,7 @@ architecture Behavioral of cpu_tb is
 
                -- Datapath
                DIN : in  bit_vector(7 downto 0);
-               DOUT: out bit_vector(15 downto 0);
+               DOUT: out bit_vector(23 downto 0);
 
                -- Request Flags
                -- Read (7), Write (6), Invert (5), ShiftR (4), ShiftL (3), Inc (2), Dcr (1), Reset (0)

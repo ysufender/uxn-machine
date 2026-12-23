@@ -109,9 +109,9 @@ begin
     rflg_out(6) <= '0';
     rflg_out(7) <= cycle(0) and not RST;
 
-    dbus_out_gen : for i in 0 to 23 generate
-        dbus_out(i) <= pc_out(i) when i < 16 else '0';
-    end generate dbus_out_gen;
+    dbus_out_addr : for i in 0 to 15 generate
+        dbus_out(i) <= pc_out(i);
+    end generate dbus_out_addr;
 end Wiring;
 
 -- Read (7), Write (6), Invert (5), ShiftR (4), ShiftL (3), Inc (2), Dcr (1), Reset (0)
