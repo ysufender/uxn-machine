@@ -2,8 +2,8 @@
 
 mkdir -p "out/$1"
 
-ghdl -a $1.vhdl tests/$1_tb.vhdl
+ghdl -a *.vhdl tests/$1_tb.vhdl
 ghdl -e $1_tb
-ghdl -r $1_tb --wave="out/$1/sim.ghw" --stop-time=25ns
+ghdl -r $1_tb --wave="out/$1/sim.ghw" --stop-time=100ns
 
 gtkwave "out/$1/sim.ghw"

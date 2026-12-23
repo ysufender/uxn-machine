@@ -1,14 +1,14 @@
-entity cycle_ctr is
+entity counter is
     port ( RST : in  bit;
            CLK : in  bit;
            CTR : out bit_vector(7 downto 0));
-end cycle_ctr;
+end counter;
 
-architecture Wiring of cycle_ctr is
+architecture Wiring of counter is
     component gpr
         port ( PL  : in  bit_vector(7 downto 0);
                CLK : in  bit;
-               -- Read (7), Write (6), Invert (5), ShiftR (4), ShiftL (3), Inc (2), Dcr (1), Toggle (0)
+               -- Read (7), Write (6), Invert (5), ShiftR (4), ShiftL (3), Inc (2), Dcr (1), Reset (0)
                FLG : in  bit_vector(7 downto 0);
                DAT : out bit_vector(7 downto 0));
     end component;

@@ -1,7 +1,7 @@
 entity gpr is
     port ( PL  : in  bit_vector(7 downto 0);
            CLK : in  bit;
-           -- Read (7), Write (6), Invert (5), ShiftR (4), ShiftL (3), Inc (2), Dcr (1), Toggle (0)
+           -- Read (7), Write (6), Invert (5), ShiftR (4), ShiftL (3), Inc (2), Dcr (1), Reset (0)
            FLG : in  bit_vector(7 downto 0);
            DAT : out bit_vector(7 downto 0));
 end gpr;
@@ -38,13 +38,12 @@ begin
         carry(i + 1)  <=     out_bits(i) and carry(i);
         borrow(i + 1) <= not out_bits(i) and borrow(i);
 
-        in_bits(i) <=    (FLG(6) and      PL(i))
-                      or (FLG(5) and not out_bits(i))
-                      or (FLG(4) and     sr_val(i))
-                      or (FLG(3) and     sl_val(i))
-                      or (FLG(2) and     (out_bits(i) xor carry(i)))
-                      or (FLG(1) and     (out_bits(i) xor borrow(i)))
-                      or (FLG(0) and not out_bits(i));
+        in_bits(i) <=    (not FLG(0) and FLG(6) and      PL(i))
+                      or (not FLG(0) and FLG(5) and not out_bits(i))
+                      or (not FLG(0) and FLG(4) and     sr_val(i))
+                      or (not FLG(0) and FLG(3) and     sl_val(i))
+                      or (not FLG(0) and FLG(2) and     (out_bits(i) xor carry(i)))
+                      or (not FLG(0) and FLG(1) and     (out_bits(i) xor borrow(i)));
     end generate in_gen;
 
     bit_gen : for i in 0 to 7 generate

@@ -1,0 +1,7 @@
+#!/usr/bin/sh -e
+
+./configure $1
+make
+ghdl -r $1 --wave="out/$1/sim.ghw" --stop-time=$2ns
+
+gtkwave "out/$1/sim.ghw"

@@ -1,5 +1,5 @@
 #!/usr/bin/sh -e
 
 rm -f Makefile
-ghdl -a $1.vhdl
+ghdl -a *.vhdl
 ghdl gen-makefile $1 >> Makefile
