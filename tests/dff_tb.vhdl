@@ -5,6 +5,7 @@ architecture Behavioral of dff_tb is
     component dff
         port ( D   : in  bit;
                CLK : in  bit;
+               ENA : in  bit;
                Q   : out bit;
                Qn  : out bit);
     end component;
@@ -16,6 +17,7 @@ architecture Behavioral of dff_tb is
 begin
     ff0 : dff port map ( D   => d,
                          CLK => clk,
+                         ENA => '1',
                          Q   => q,
                          Qn  => qn);
 

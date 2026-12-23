@@ -1,3 +1,6 @@
+--
+-- DLatch
+--
 entity dlatch is
     port ( D : in  bit;
            E : in  bit;
@@ -19,10 +22,13 @@ begin
     Qn <= Qnint;
 end Wiring;
                                 
-
+--
+-- DFF
+--
 entity dff is
     port ( D   : in  bit;
            CLK : in  bit;
+           ENA : in  bit;
            Q   : out bit;
            Qn  : out bit);
 end dff;
@@ -37,11 +43,13 @@ architecture Wiring of dff is
     
     signal slave_q : bit := '0';
     signal clk_not : bit := '0';
+    signal clk_yes : bit := '0';
 begin
-    clk_not <= not CLK;
+    clk_yes <= CLK and ENA;
+    clk_not <= not clk_yes;
 
     slave : dlatch port map ( D  => D,
-                              E  => CLK,
+                              E  => clk_yes,
                               Q  => slave_q,
                               Qn => open);
 
