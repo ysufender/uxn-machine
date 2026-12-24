@@ -1,9 +1,9 @@
 #!/usr/bin/sh -e
 
-mkdir -p "out/$1"
+mkdir -p "build/$1"
 
 ghdl -a *.vhdl tests/$1_tb.vhdl
 ghdl -e $1_tb
-ghdl -r $1_tb --wave="out/$1/sim.ghw" --stop-time=100ns
+ghdl -r $1_tb --wave="build/$1/sim.ghw" --stop-time=100ns
 
-gtkwave "out/$1/sim.ghw"
+gtkwave "build/$1/sim.ghw"
