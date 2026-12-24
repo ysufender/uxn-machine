@@ -95,11 +95,14 @@ architecture Wiring of cpu is
     signal pop_op   : bit                      := '0';
     signal pop_pop  : bit                      := '0';
 
+    signal inc_op   : bit                      := '0';
+    signal inc_stg1 : bit                      := '0';
+    signal inc_stg2 : bit                      := '0';
+
     signal nip_op   : bit                      := '0';
     signal nip_decr : bit                      := '0';
     signal nip_read : bit                      := '0';
     signal nip_writ : bit                      := '0';
-    signal nip_incr : bit                      := '0';
 
     signal swp_op   : bit                      := '0';
     signal swp_decr : bit                      := '0';
@@ -108,15 +111,19 @@ architecture Wiring of cpu is
     signal swp_writ1: bit                      := '0';
     signal swp_writ2: bit                      := '0';
 
-    signal inc_op   : bit                      := '0';
-    signal inc_stg1 : bit                      := '0';
-    signal inc_stg2 : bit                      := '0';
-
     signal dup_op   : bit                      := '0';
     signal dup_decr : bit                      := '0';
     signal dup_read : bit                      := '0';
     signal dup_writ : bit                      := '0';
-    signal dup_incr : bit                      := '0';
+
+    signal rot_op    : bit                      := '0';
+    signal rot_decr  : bit                      := '0';
+    signal rot_read1 : bit                      := '0';
+    signal rot_read2 : bit                      := '0';
+    signal rot_read3 : bit                      := '0';
+    signal rot_writ1 : bit                      := '0';
+    signal rot_writ2 : bit                      := '0';
+    signal rot_writ3 : bit                      := '0';
 
     signal cycle  : bit_vector(7 downto 0)     := "00000001";
     signal rst_en : bit                        := '0';
@@ -157,18 +164,17 @@ begin
                            and not RST;
     lit_push  <= lit_op    and cycle(2);
 
+    pop_op    <= op_sel(2) and not RST;
+    pop_pop   <= pop_op    and cycle(1);
+
     inc_op    <= op_sel(1) and not RST;
     inc_stg1  <= inc_op    and cycle(1);
     inc_stg2  <= inc_op    and cycle(2);
-
-    pop_op    <= op_sel(2) and not RST;
-    pop_pop   <= pop_op    and cycle(1);
 
     nip_op    <= op_sel(3) and not RST;
     nip_decr  <= nip_op    and cycle(1);
     nip_read  <= nip_op    and cycle(2);
     nip_writ  <= nip_op    and cycle(3);
-    nip_incr  <= nip_op    and cycle(4);
 
     swp_op    <= op_sel(4) and not RST;
     swp_decr  <= swp_op    and cycle(1);
@@ -176,12 +182,20 @@ begin
     swp_read2 <= swp_op    and cycle(3);
     swp_writ1 <= swp_op    and cycle(4);
     swp_writ2 <= swp_op    and cycle(5);
-    
+
+    rot_op    <= op_sel(5) and not RST;
+    rot_decr  <= rot_op and (cycle(1) or cycle(2) or cycle(3));
+    rot_read1 <= rot_op and cycle(2);
+    rot_read2 <= rot_op and cycle(3);
+    rot_read3 <= rot_op and cycle(4);
+    rot_writ1 <= rot_op and cycle(4);
+    rot_writ2 <= rot_op and cycle(5);
+    rot_writ3 <= rot_op and cycle(6);
+
     dup_op    <= op_sel(6) and not RST;
     dup_decr  <= dup_op    and     cycle(1);
     dup_read  <= dup_op    and     cycle(2);
     dup_writ  <= dup_op    and     cycle(3);
-    dup_incr  <= dup_op    and     cycle(4);
 
     ---
     --- BUS Connections
@@ -199,8 +213,8 @@ begin
     dbus_int_gen : for i in 0 to 7 generate
         dbus_int(i) <=    ((cycle(0)  or lit_op               ) and DIN(i))
                        or ((dup_read  or nip_read             ) and wst_out(i))
-                       or ((dup_writ  or nip_writ or swp_writ1) and opr_reg1(i))
-                       or ((swp_writ2                         ) and opr_reg2(i));
+                       or ((dup_writ  or nip_writ or swp_writ1 or rot_writ2) and opr_reg1(i))
+                       or ((swp_writ2 or rot_writ1 or rot_writ3) and opr_reg2(i));
     end generate dbus_int_gen;
 
     -- Cycle 0   : Fetch
@@ -231,12 +245,14 @@ begin
     wsp_stat(1) <=    pop_pop
                    or nip_decr or nip_read
                    or swp_decr or swp_read1
+                   or rot_decr
                    or inc_stg1 or dup_decr;
     wsp_stat(2) <= lit_push
                    or inc_stg2
-                   or nip_incr
+                   or nip_writ
                    or swp_writ1 or swp_writ2
-                   or dup_read or dup_incr;
+                   or rot_writ1 or rot_writ2 or rot_writ3
+                   or dup_read or dup_writ;
     wsp_stat(3) <= '0';
     wsp_stat(4) <= '0';
     wsp_stat(5) <= '0';
@@ -249,8 +265,10 @@ begin
     wst_flg(3)  <= '0';
     wst_flg(4)  <= '0';
     wst_flg(5)  <= '0';
-    wst_flg(6)  <= lit_push or nip_writ  or swp_writ1 or swp_writ2 or dup_writ;
-    wst_flg(7)  <= nip_read or swp_read1 or swp_read2 or dup_read;
+    wst_flg(6)  <= lit_push or nip_writ  or swp_writ1 or swp_writ2
+                   or rot_writ1 or rot_writ2 or rot_writ3 or dup_writ;
+    wst_flg(7)  <= nip_read or swp_read1 or swp_read2
+                   or rot_read1 or rot_read2 or rot_read3 or dup_read;
 
     rsp_stat(0) <= RST;
     rsp_stat(1) <= '0';
@@ -267,8 +285,8 @@ begin
     opr_flg1(3)  <= '0';
     opr_flg1(4)  <= '0';
     opr_flg1(5)  <= '0';
-    opr_flg1(6)  <= nip_read or swp_read1 or dup_read;
-    opr_flg1(7)  <= nip_writ or swp_writ1 or dup_writ;
+    opr_flg1(6)  <= nip_read or swp_read1 or dup_read or rot_read1;
+    opr_flg1(7)  <= nip_writ or swp_writ1 or dup_writ or rot_writ2;
 
     opr_flg2(0)  <= RST;
     opr_flg2(1)  <= '0';
@@ -276,8 +294,8 @@ begin
     opr_flg2(3)  <= '0';
     opr_flg2(4)  <= '0';
     opr_flg2(5)  <= '0';
-    opr_flg2(6)  <= swp_read2;
-    opr_flg2(7)  <= swp_writ2;
+    opr_flg2(6)  <= swp_read2 or rot_read2 or rot_read3;
+    opr_flg2(7)  <= swp_writ2 or rot_writ1 or rot_writ3;
 
     rflg_out(0) <= '0';
     rflg_out(1) <= '0';
