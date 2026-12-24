@@ -21,7 +21,7 @@ architecture Behavioral of uxn_machine is
                DAT : out bit_vector(7 downto 0));
     end component;
 
-    component ram_opt
+    component ram_ext_opt
         port ( ADR : in  bit_vector(15 downto 0);
                PL  : in  bit_vector(7 downto 0);
                CLK : in  bit;
@@ -79,7 +79,7 @@ begin
                               R   => boot_active,
                               DAT => rom_dbus );
 
-    ram0 : ram_opt port map ( ADR => dbus(15 downto 0),
+    ram0 : ram_ext_opt port map ( ADR => dbus(15 downto 0),
                               PL  => dbus(23 downto 16),
                               CLK => clk,
                               FLG => ram_flg,

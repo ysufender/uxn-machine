@@ -1,5 +1,5 @@
 entity ram_opt is
-    port ( ADR : in  bit_vector(15 downto 0);
+    port ( ADR : in  bit_vector(7 downto 0);
            PL  : in  bit_vector(7 downto 0);
            CLK : in  bit;
            -- Read (7), Write (6), Invert (5), ShiftR (4), ShiftL (3), Inc (2), Dcr (1), Reset (0)
@@ -8,7 +8,7 @@ entity ram_opt is
 end ram_opt;
 
 architecture Behavioral of ram_opt is
-    type mem_t is array (0 to 65535) of bit_vector(7 downto 0);
+    type mem_t is array (0 to 255) of bit_vector(7 downto 0);
     signal mem : mem_t := (others => (others => '0'));
 
     function to_int(v : bit_vector) return natural is
@@ -39,7 +39,7 @@ begin
         variable addr_i : natural;
         variable cur    : bit_vector(7 downto 0);
     begin
-        if CLK'event and CLK = '1' then
+        if CLK'event and CLK = '0' then
             addr_i := to_int(ADR);
             cur    := mem(addr_i);
 
