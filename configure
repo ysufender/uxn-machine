@@ -1,5 +1,29 @@
 #!/usr/bin/sh -e
 
+mkdir -p thirdparty
+
+if [ ! -e "thirdparty/uxncli/bin/uxncli" ]; then
+    cd thirdparty/
+    git clone https://git.sr.ht/~rabbits/uxncli
+    cd uxncli
+    make bin/uxncli
+    cd ../..
+
+    git rm --cached thirdparty/uxncli -f
+    rm -rf thirdparty/uxncli/.git
+fi
+
+if [ ! -e "thirdparty/drifblim.rom" ]; then
+    cd thirdparty
+    wget https://rabbits.srht.site/drifblim/drifblim.rom
+    cd ..
+fi
+
 rm -f Makefile
+rm -f boot.rom
+
+thirdparty/uxncli/bin/uxncli thirdparty/drifblim.rom boot.tal build/boot.rom
+hexdump build/boot.rom >> build/boot.hex
+
 ghdl -a *.vhdl
 ghdl gen-makefile $1 >> Makefile

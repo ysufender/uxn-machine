@@ -63,7 +63,7 @@ architecture Wiring of rom_ext is
         return res;
     end function load_bin;
 
-    constant MEM : bank_dat_arr_t := load_bin("boot.bin");
+    constant MEM : bank_dat_arr_t := load_bin("build/boot.rom");
 
     signal row            : bit_vector(255 downto 0);
     signal col            : bit_vector(255 downto 0);

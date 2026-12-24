@@ -1,3 +1,5 @@
 *.cf
 out
 Makefile
+build
+thirdparty

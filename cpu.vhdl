@@ -48,6 +48,9 @@ architecture Wiring of cpu is
                DEMUX : out bit_vector(31 downto 0));
     end component;
 
+    signal opr_reg  : bit_vector(7 downto 0)   := "00000000";
+    signal opr_flg  : bit_vector(7 downto 0)   := "00000000";
+
     signal dbus_int : bit_vector(7 downto 0)   := "00000000"; 
 
     signal dbus_in  : bit_vector(7 downto 0)   := "00000000";
@@ -82,11 +85,22 @@ architecture Wiring of cpu is
 
     signal op_sel   : bit_vector(31 downto 0)  := "00000000000000000000000000000000";
 
+    --- Instruction Signals
     signal lit_op   : bit                      := '0';
     signal lit_push : bit                      := '0';
 
     signal pop_op   : bit                      := '0';
     signal pop_pop  : bit                      := '0';
+
+    signal inc_op   : bit                      := '0';
+    signal inc_stg1 : bit                      := '0';
+    signal inc_stg2 : bit                      := '0';
+
+    signal dup_op   : bit                      := '0';
+    signal dup_decr : bit                      := '0';
+    signal dup_read : bit                      := '0';
+    signal dup_writ : bit                      := '0';
+    signal dup_incr : bit                      := '0';
 
     signal cycle  : bit_vector(7 downto 0)     := "00000001";
     signal rst_en : bit                        := '0';
@@ -106,10 +120,12 @@ begin
                                      FLG => rst_flg,
                                      DAT => rst_out);
 
-    pcr       : gpr_ext   port map ( PL => pc_in,   CLK => CLK, FLG => pc_stat,  DAT => pc_out );
-    irr       : gpr       port map ( PL => ir_in,   CLK => CLK, FLG => ir_stat,  DAT => ir_out );
+    pcr       : gpr_ext   port map ( PL => pc_in,   CLK => CLK, FLG => pc_stat,  DAT => pc_out  );
+    irr       : gpr       port map ( PL => ir_in,   CLK => CLK, FLG => ir_stat,  DAT => ir_out  );
     wspr      : gpr       port map ( PL => wsp_in,  CLK => CLK, FLG => wsp_stat, DAT => wsp_out );
     rspr      : gpr       port map ( PL => rsp_in,  CLK => CLK, FLG => rsp_stat, DAT => rsp_out );
+
+    oprr      : gpr       port map ( PL => wst_out, CLK => CLK, FLG => opr_flg,  DAT => opr_reg );
 
     cycle_ctr : counter   port map ( RST => rst_en, CLK => CLK, CTR => cycle );
     
@@ -118,11 +134,24 @@ begin
     ---
     --- OP Decoding
     ---
-    lit_op   <= '1' when ir_out = "10000000" else '0';
-    lit_push <= lit_op and cycle(2) and not RST;
+    lit_op   <= op_sel(0) and     ir_out(7)
+                          and not ir_out(6)
+                          and not ir_out(5)
+                          and not RST;
+    lit_push <= lit_op    and cycle(2);
 
-    pop_op   <= '1' when ir_out = "00000010" else '0';
-    pop_pop  <= pop_op and cycle(2) and not RST;
+    inc_op   <= op_sel(1) and not RST;
+    inc_stg1 <= inc_op    and cycle(1);
+    inc_stg2 <= inc_op    and cycle(2);
+
+    pop_op   <= op_sel(2) and not RST;
+    pop_pop  <= pop_op    and cycle(1);
+    
+    dup_op   <= op_sel(6) and not RST;
+    dup_decr <= dup_op    and     cycle(1);
+    dup_read <= dup_op    and     cycle(2);
+    dup_writ <= dup_op    and     cycle(3);
+    dup_incr <= dup_op    and     cycle(4);
 
     ---
     --- BUS Connections
@@ -138,7 +167,9 @@ begin
     RFLG    <= rflg_out;
 
     dbus_int_gen : for i in 0 to 7 generate
-        dbus_int(i) <= ((cycle(0) or lit_op) and DIN(i));
+        dbus_int(i) <=    ((cycle(0) or lit_op)  and DIN(i))
+                       or (dup_read              and wst_out(i))
+                       or (dup_writ              and opr_reg(i));
     end generate dbus_int_gen;
 
     -- Cycle 0   : Fetch
@@ -162,21 +193,44 @@ begin
     ir_stat(3) <= '0';
     ir_stat(4) <= '0';
     ir_stat(5) <= '0';
-    ir_stat(6) <=     cycle(0) and not RST;
-    ir_stat(7) <= not cycle(0) and not RST;
+    ir_stat(6) <= cycle(0) and not RST;
+    ir_stat(7) <=              not RST;
     
     wsp_stat(0) <= RST;
-    wsp_stat(1) <= pop_pop;
-    wsp_stat(2) <= lit_push;
+    wsp_stat(1) <= pop_pop  or inc_stg1 or dup_decr;
+    wsp_stat(2) <= lit_push or inc_stg2 or dup_read or dup_incr;
     wsp_stat(3) <= '0';
     wsp_stat(4) <= '0';
     wsp_stat(5) <= '0';
     wsp_stat(6) <= '0';
     wsp_stat(7) <= '1';
 
-    wst_flg(6)  <= lit_push;
+    wst_flg(0)  <= '0';
+    wst_flg(1)  <= '0';
+    wst_flg(2)  <= inc_stg2;
+    wst_flg(3)  <= '0';
+    wst_flg(4)  <= '0';
+    wst_flg(5)  <= '0';
+    wst_flg(6)  <= lit_push or dup_writ;
+    wst_flg(7)  <= dup_read;
 
     rsp_stat(0) <= RST;
+    rsp_stat(1) <= '0';
+    rsp_stat(2) <= '0';
+    rsp_stat(3) <= '0';
+    rsp_stat(4) <= '0';
+    rsp_stat(5) <= '0';
+    rsp_stat(6) <= '0';
+    rsp_stat(7) <= '0';
+
+    opr_flg(0)  <= RST;
+    opr_flg(1)  <= '0';
+    opr_flg(2)  <= '0';
+    opr_flg(3)  <= '0';
+    opr_flg(4)  <= '0';
+    opr_flg(5)  <= '0';
+    opr_flg(6)  <= dup_read;
+    opr_flg(7)  <= dup_writ;
 
     rflg_out(0) <= '0';
     rflg_out(1) <= '0';
