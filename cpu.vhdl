@@ -85,6 +85,9 @@ architecture Wiring of cpu is
     signal lit_op   : bit                      := '0';
     signal lit_push : bit                      := '0';
 
+    signal pop_op   : bit                      := '0';
+    signal pop_pop  : bit                      := '0';
+
     signal cycle  : bit_vector(7 downto 0)     := "00000001";
     signal rst_en : bit                        := '0';
 begin
@@ -117,6 +120,9 @@ begin
     ---
     lit_op   <= '1' when ir_out = "10000000" else '0';
     lit_push <= lit_op and cycle(2) and not RST;
+
+    pop_op   <= '1' when ir_out = 16#0002# else '0';
+    pop_pop  <= pop_op and cycle(2) and not RST;
 
     ---
     --- BUS Connections
@@ -160,13 +166,13 @@ begin
     ir_stat(7) <= not cycle(0) and not RST;
     
     wsp_stat(0) <= RST;
-    wsp_stat(1) <= '0';
+    wsp_stat(1) <= pop_pop;
     wsp_stat(2) <= lit_push;
     wsp_stat(3) <= '0';
     wsp_stat(4) <= '0';
     wsp_stat(5) <= '0';
     wsp_stat(6) <= '0';
-    wsp_stat(7) <= lit_push;
+    wsp_stat(7) <= '1';
 
     wst_flg(6)  <= lit_push;
 

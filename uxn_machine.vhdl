@@ -16,9 +16,10 @@ architecture Behavioral of uxn_machine is
     end component;
 
     component rom_opt
-        port ( ADR : in  bit_vector(15 downto 0);
-               R   : in  bit;
-               DAT : out bit_vector(7 downto 0));
+        port ( ADR  : in  bit_vector(15 downto 0);
+               R    : in  bit;
+               DAT  : out bit_vector(7 downto 0);
+               SIZE : out bit_vector(15 downto 0));
     end component;
 
     component ram_ext_opt
@@ -38,18 +39,19 @@ architecture Behavioral of uxn_machine is
                DAT : out bit_vector(15 downto 0));
     end component;
 
-    constant rom_size  : bit_vector(15 downto 0) := "0000000000001100";
-    constant boot_start: bit_vector(15 downto 0) := "0000000100000000";
+    constant boot_start : bit_vector(15 downto 0) := "0000000100000000";
 
-    signal boot_init  : bit := '1';
-    signal boot_active: bit := '0';
-    signal boot_done  : bit := '0';
+    signal rom_size : bit_vector(15 downto 0) := (others => '0');
 
-    signal boot_addr_ctrl : bit_vector(7 downto 0) := "00000000";
-    signal boot_count_ctrl: bit_vector(7 downto 0) := "00000000";
+    signal boot_init   : bit := '1';
+    signal boot_active : bit := '0';
+    signal boot_done   : bit := '0';
 
-    signal boot_addr_out : bit_vector(15 downto 0) := (others => '0');
-    signal boot_count_out: bit_vector(15 downto 0) := (others => '0');
+    signal boot_addr_ctrl  : bit_vector(7 downto 0) := (others => '0');
+    signal boot_count_ctrl : bit_vector(7 downto 0) := (others => '0');
+
+    signal boot_addr_out  : bit_vector(15 downto 0) := (others => '0');
+    signal boot_count_out : bit_vector(15 downto 0) := (others => '0');
 
     signal hard_rst : bit := '1';
     signal clk      : bit := '0';
@@ -58,12 +60,12 @@ architecture Behavioral of uxn_machine is
     signal rflg    : bit_vector(7 downto 0)  := (others => '0');
     signal ram_flg : bit_vector(7 downto 0)  := (others => '0');
 
-    signal rom_dbus: bit_vector(7 downto 0)  := (others => '0');
-    signal ram_dbus: bit_vector(7 downto 0) := (others => '0');
-    signal cpu_dbus: bit_vector(23 downto 0) := (others => '0');
+    signal rom_dbus : bit_vector(7 downto 0) := (others => '0');
+    signal ram_dbus : bit_vector(7 downto 0) := (others => '0');
+    signal cpu_dbus : bit_vector(23 downto 0) := (others => '0');
 
     -- CPU (7), RAM (6), ROM (5)
-    signal dbus_sel: bit_vector(7 downto 0) := (others => '0');
+    signal dbus_sel : bit_vector(7 downto 0) := (others => '0');
 begin
     boot_addr_reg : gpr_ext port map ( PL  => boot_start,
                                        CLK => clk,
@@ -75,15 +77,16 @@ begin
                                         FLG => boot_count_ctrl,
                                         DAT => boot_count_out );
 
-    rom0 : rom_opt port map ( ADR => dbus(15 downto 0),
-                              R   => boot_active,
-                              DAT => rom_dbus );
+    rom0 : rom_opt port map ( ADR  => dbus(15 downto 0),
+                              R    => boot_active,
+                              DAT  => rom_dbus,
+                              SIZE => rom_size );
 
     ram0 : ram_ext_opt port map ( ADR => dbus(15 downto 0),
-                              PL  => dbus(23 downto 16),
-                              CLK => clk,
-                              FLG => ram_flg,
-                              DAT => ram_dbus );
+                                  PL  => dbus(23 downto 16),
+                                  CLK => clk,
+                                  FLG => ram_flg,
+                                  DAT => ram_dbus );
 
     cpu0 : cpu port map ( CLK  => clk,
                           RST  => hard_rst,
@@ -135,9 +138,9 @@ begin
                    or (dbus_sel(5) and rom_dbus(i - 16));
     end generate dbus_data_gen;
 
-    ram_flg <= "01000000" when boot_active = '1' else
-               rflg when boot_done = '1' else
-               "00000000";
+    ram_flg <= "01000000" when boot_active = '1'
+               else rflg when boot_done = '1'
+               else "00000000";
 
     oscillator : process
     begin
