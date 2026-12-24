@@ -121,7 +121,7 @@ begin
     lit_op   <= '1' when ir_out = "10000000" else '0';
     lit_push <= lit_op and cycle(2) and not RST;
 
-    pop_op   <= '1' when ir_out = 16#0002# else '0';
+    pop_op   <= '1' when ir_out = "00000010" else '0';
     pop_pop  <= pop_op and cycle(2) and not RST;
 
     ---

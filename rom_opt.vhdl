@@ -66,7 +66,7 @@ architecture Behavioral of rom_opt is
         return res;
     end function load_bin;
 
-    constant IMAGE : rom_image_t := load_bin("input.bin");
+    constant IMAGE : rom_image_t := load_bin("boot.rom");
 begin
     DAT  <= IMAGE.mem(to_int(ADR)) when R = '1' else (others => '0');
     SIZE <= to_bv16(IMAGE.size);
