@@ -21,10 +21,10 @@ architecture Wiring of gpr is
     signal sr_val   : bit_vector(7 downto 0) := "00000000";
     signal sl_val   : bit_vector(7 downto 0) := "00000000";
 
-    signal carry    : bit_vector(8 downto 0) := (others => '0');
-    signal borrow   : bit_vector(8 downto 0) := (others => '0');
+    signal carry    : bit_vector(8 downto 0) := "000000000";
+    signal borrow   : bit_vector(8 downto 0) := "000000000";
 
-    signal w_ena    : bit := '0'; 
+    signal w_ena    : bit                    := '0'; 
 begin
     w_ena <= FLG(6) or FLG(5) or FLG(4) or FLG(3) or FLG(2) or FLG(1) or FLG(0);
 
@@ -38,7 +38,7 @@ begin
         carry(i + 1)  <=     out_bits(i) and carry(i);
         borrow(i + 1) <= not out_bits(i) and borrow(i);
 
-        in_bits(i) <=    (not FLG(0) and FLG(6) and      PL(i))
+        in_bits(i) <=    (not FLG(0) and FLG(6) and     PL(i))
                       or (not FLG(0) and FLG(5) and not out_bits(i))
                       or (not FLG(0) and FLG(4) and     sr_val(i))
                       or (not FLG(0) and FLG(3) and     sl_val(i))
@@ -47,7 +47,11 @@ begin
     end generate in_gen;
 
     bit_gen : for i in 0 to 7 generate
-        bit_i : dff port map ( D => in_bits(i), CLK => CLK, ENA => w_ena, Q => out_bits(i), Qn => open );
+        bit_i : dff port map ( D => in_bits(i),
+                               CLK => CLK,
+                               ENA => w_ena,
+                               Q => out_bits(i),
+                               Qn => open);
     end generate bit_gen;
 
     output_gen : for i in 0 to 7 generate

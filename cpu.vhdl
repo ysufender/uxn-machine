@@ -84,7 +84,6 @@ architecture Wiring of cpu is
 
     signal lit_op   : bit                      := '0';
     signal lit_push : bit                      := '0';
-    signal lit_ftch : bit                      := '0';
 
     signal cycle  : bit_vector(7 downto 0)     := "00000001";
     signal rst_en : bit                        := '0';
@@ -117,8 +116,7 @@ begin
     --- OP Decoding
     ---
     lit_op   <= '1' when ir_out = "10000000" else '0';
-    lit_ftch <= lit_op and cycle(2) and not RST;
-    lit_push <= lit_op and cycle(3) and not RST;
+    lit_push <= lit_op and cycle(2) and not RST;
 
     ---
     --- BUS Connections
@@ -149,7 +147,7 @@ begin
     pc_stat(4) <= '0';
     pc_stat(5) <= '0';
     pc_stat(6) <= RST;
-    pc_stat(7) <= (cycle(0) or lit_ftch) and not RST;
+    pc_stat(7) <= (cycle(0) or lit_push) and not RST;
 
     ir_in      <= dbus_in;
     ir_stat(0) <= RST;
@@ -164,6 +162,11 @@ begin
     wsp_stat(0) <= RST;
     wsp_stat(1) <= '0';
     wsp_stat(2) <= lit_push;
+    wsp_stat(3) <= '0';
+    wsp_stat(4) <= '0';
+    wsp_stat(5) <= '0';
+    wsp_stat(6) <= '0';
+    wsp_stat(7) <= lit_push;
 
     wst_flg(6)  <= lit_push;
 
@@ -176,7 +179,7 @@ begin
     rflg_out(4) <= '0';
     rflg_out(5) <= '0';
     rflg_out(6) <= '0';
-    rflg_out(7) <= (cycle(0) or lit_ftch) and not RST;
+    rflg_out(7) <= (cycle(0) or lit_push) and not RST;
 
     dbus_out_addr : for i in 0 to 15 generate
         dbus_out(i) <= pc_out(i);
