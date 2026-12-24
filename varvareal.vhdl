@@ -1,7 +1,7 @@
-entity uxn_machine is
-end uxn_machine;
+entity varvareal is
+end varvareal;
 
-architecture Behavioral of uxn_machine is
+architecture Behavioral of varvareal is
     component cpu
         port ( CLK : in  bit;
                RST : in  bit;

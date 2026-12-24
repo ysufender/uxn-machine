@@ -48,8 +48,11 @@ architecture Wiring of cpu is
                DEMUX : out bit_vector(31 downto 0));
     end component;
 
-    signal opr_reg  : bit_vector(7 downto 0)   := "00000000";
-    signal opr_flg  : bit_vector(7 downto 0)   := "00000000";
+    signal opr_reg1 : bit_vector(7 downto 0)   := "00000000";
+    signal opr_flg1 : bit_vector(7 downto 0)   := "00000000";
+
+    signal opr_reg2 : bit_vector(7 downto 0)   := "00000000";
+    signal opr_flg2 : bit_vector(7 downto 0)   := "00000000";
 
     signal dbus_int : bit_vector(7 downto 0)   := "00000000"; 
 
@@ -125,7 +128,8 @@ begin
     wspr      : gpr       port map ( PL => wsp_in,  CLK => CLK, FLG => wsp_stat, DAT => wsp_out );
     rspr      : gpr       port map ( PL => rsp_in,  CLK => CLK, FLG => rsp_stat, DAT => rsp_out );
 
-    oprr      : gpr       port map ( PL => wst_out, CLK => CLK, FLG => opr_flg,  DAT => opr_reg );
+    oprr1     : gpr       port map ( PL => wst_out, CLK => CLK, FLG => opr_flg1,  DAT => opr_reg1 );
+    oprr2     : gpr       port map ( PL => wst_out, CLK => CLK, FLG => opr_flg2,  DAT => opr_reg2 );
 
     cycle_ctr : counter   port map ( RST => rst_en, CLK => CLK, CTR => cycle );
     
@@ -169,7 +173,7 @@ begin
     dbus_int_gen : for i in 0 to 7 generate
         dbus_int(i) <=    ((cycle(0) or lit_op)  and DIN(i))
                        or (dup_read              and wst_out(i))
-                       or (dup_writ              and opr_reg(i));
+                       or (dup_writ              and opr_reg1(i));
     end generate dbus_int_gen;
 
     -- Cycle 0   : Fetch
@@ -193,8 +197,8 @@ begin
     ir_stat(3) <= '0';
     ir_stat(4) <= '0';
     ir_stat(5) <= '0';
-    ir_stat(6) <= cycle(0) and not RST;
-    ir_stat(7) <=              not RST;
+    ir_stat(6) <=     cycle(0) and not RST;
+    ir_stat(7) <= not cycle(0) and not RST;
     
     wsp_stat(0) <= RST;
     wsp_stat(1) <= pop_pop  or inc_stg1 or dup_decr;
@@ -223,14 +227,14 @@ begin
     rsp_stat(6) <= '0';
     rsp_stat(7) <= '0';
 
-    opr_flg(0)  <= RST;
-    opr_flg(1)  <= '0';
-    opr_flg(2)  <= '0';
-    opr_flg(3)  <= '0';
-    opr_flg(4)  <= '0';
-    opr_flg(5)  <= '0';
-    opr_flg(6)  <= dup_read;
-    opr_flg(7)  <= dup_writ;
+    opr_flg1(0)  <= RST;
+    opr_flg1(1)  <= '0';
+    opr_flg1(2)  <= '0';
+    opr_flg1(3)  <= '0';
+    opr_flg1(4)  <= '0';
+    opr_flg1(5)  <= '0';
+    opr_flg1(6)  <= dup_read;
+    opr_flg1(7)  <= dup_writ;
 
     rflg_out(0) <= '0';
     rflg_out(1) <= '0';
