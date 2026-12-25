@@ -48,6 +48,21 @@ architecture Wiring of cpu is
                DEMUX : out bit_vector(31 downto 0));
     end component;
 
+    component alu
+        port ( A   : in  bit_vector(7 downto 0);
+               B   : in  bit_vector(7 downto 0);
+               OP  : in  bit_vector(3 downto 0);
+               -- UXN Instruction Modifiers
+               MODF: in  bit_vector(2 downto 0);
+               -- Reserved Status Flags
+               SFLG: out bit_vector(3 downto 0);
+               RES : out bit_vector(7 downto 0));
+    end component;
+    
+    signal alu_op    : bit_vector(3 downto 0)   := "0000";
+    signal alu_modf  : bit_vector(2 downto 0)   := "000";
+    signal alu_res   : bit_vector(7 downto 0)   := "00000000";
+
     signal opr_reg1  : bit_vector(7 downto 0)   := "00000000";
     signal opr_flg1  : bit_vector(7 downto 0)   := "00000000";
 
@@ -160,6 +175,13 @@ begin
     cycle_ctr : counter   port map ( RST => rst_en, CLK => CLK, CTR => cycle );
     
     op_dec    : demux5x32 port map ( DAT => ir_out(4 downto 0), DEMUX => op_sel );
+
+    alu       : alu       port map ( A    => opr_reg1,
+                                     B    => opr_reg2,
+                                     OP   => alu_op,
+                                     MODF => alu_modf,
+                                     SFLG => open,
+                                     RES  => alu_res);
 
     ---
     --- OP Decoding
