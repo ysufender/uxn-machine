@@ -18,8 +18,6 @@ architecture Wiring of addsubber is
     signal g   : bit_vector(7 downto 0) := "00000000";
     signal s   : bit_vector(7 downto 0) := "00000000";
 begin
-    A + (B' + 1)
-
     b_r_gen : for i in 0 to 7 generate
         b_r(i) <=    (    SUB and not B(i))
                   or (not SUB and     B(i));
@@ -27,12 +25,14 @@ begin
 
     p(0) <= A(0) xor b_r(0);
     g(0) <= A(0) and b_r(0);
-    c(0) <= G(0) or  (P(0) and CIN) or SUB;
+    c(0) <= g(0) or (p(0) and (CIN or SUB));
+    s(0) <= p(0) xor (CIN or SUB);
 
-    cpgs_gen : for i in 0 to 7 generate
+    cpgs_gen : for i in 1 to 7 generate
         p(i) <= A(i) xor b_r(i);
         g(i) <= A(i) and b_r(i);
-        c(i) <= G(i) or  (P(i) and c(i - 1));
+        c(i) <= g(i) or (p(i) and c(i - 1));
+        s(i) <= p(i) xor c(i - 1);
     end generate cpgs_gen;
 
     COUT <= c(7);

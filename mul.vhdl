@@ -20,23 +20,30 @@ architecture Wiring of mul is
 
     signal rows : rows_t;
     signal sums : sums_t;
-    signal carry: bit_vector(6 downto 0) := "000000";
+    signal carry: bit_vector(6 downto 0) := "0000000";
 begin
     b_idx : for i in 0 to 7 generate
         a_idx : for j in 0 to 7 generate
-            rows(i, j) <= B(i) and A(j);
+            low : if j < i generate
+                rows(i)(j) <= '0';
+            end generate low;
+            high : if j >= i generate
+                rows(i)(j) <= B(i) and A(j - i);
+            end generate high;
         end generate a_idx;
     end generate b_idx;
 
     sums_gen : for i in 1 to 7 generate
-        row_adder : addsubber port map ( A    => rows(i - 1),
-                                         B    => rows(i),
-                                         SUB  => '0',
-                                         CIN  => '0',
-                                         SUM  => sums(i - 1),
-                                         COUT => carry(i - 1));
+        first : if i = 1 generate
+            add0 : addsubber port map (A => rows(0), B => rows(1), SUB => '0', CIN => '0',
+                                       SUM => sums(0), COUT => carry(0));
+        end generate first;
+        rest : if i > 1 generate
+            addn : addsubber port map (A => sums(i - 2), B => rows(i), SUB => '0', CIN => '0',
+                                       SUM => sums(i - 1), COUT => carry(i - 1));
+        end generate rest;
     end generate sums_gen;
 
     R <= sums(6);
-    C <= or carry;
+    C <= carry(0) or carry(1) or carry(2) or carry(3) or carry(4) or carry(5) or carry(6);
 end Wiring;

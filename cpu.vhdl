@@ -51,7 +51,7 @@ architecture Wiring of cpu is
     component alu
         port ( A   : in  bit_vector(7 downto 0);
                B   : in  bit_vector(7 downto 0);
-               OP  : in  bit_vector(3 downto 0);
+               OP  : in  bit_vector(11 downto 0);
                -- UXN Instruction Modifiers
                MODF: in  bit_vector(2 downto 0);
                -- Reserved Status Flags
@@ -59,7 +59,7 @@ architecture Wiring of cpu is
                RES : out bit_vector(7 downto 0));
     end component;
     
-    signal alu_op    : bit_vector(3 downto 0)   := "0000";
+    signal alu_op    : bit_vector(11 downto 0)  := "000000000000";
     signal alu_modf  : bit_vector(2 downto 0)   := "000";
     signal alu_res   : bit_vector(7 downto 0)   := "00000000";
 
@@ -146,6 +146,12 @@ architecture Wiring of cpu is
     signal ovr_incr  : bit                      := '0';
     signal ovr_writ  : bit                      := '0';
 
+    signal ari_op    : bit                      := '0';
+    signal ari_decr  : bit                      := '0';
+    signal ari_read1 : bit                      := '0';
+    signal ari_read2 : bit                      := '0';
+    signal ari_writ  : bit                      := '0';
+
     signal cycle     : bit_vector(7 downto 0)   := "00000001";
     signal rst_en    : bit                      := '0';
 begin
@@ -176,8 +182,8 @@ begin
     
     op_dec    : demux5x32 port map ( DAT => ir_out(4 downto 0), DEMUX => op_sel );
 
-    alu       : alu       port map ( A    => opr_reg1,
-                                     B    => opr_reg2,
+    aluphy    : alu       port map ( A    => opr_reg2,
+                                     B    => opr_reg1,
                                      OP   => alu_op,
                                      MODF => alu_modf,
                                      SFLG => open,
@@ -200,9 +206,9 @@ begin
     inc_incr  <= inc_op    and cycle(2);
 
     nip_op    <= op_sel(3) and not RST;
-    nip_decr  <= nip_op    and cycle(1);
-    nip_read  <= nip_op    and cycle(2);
-    nip_writ  <= nip_op    and cycle(3);
+    nip_decr  <= nip_op    and (cycle(1) or cycle(2));
+    nip_read  <= nip_op    and cycle(3);
+    nip_writ  <= nip_op    and cycle(4);
 
     swp_op    <= op_sel(4) and not RST;
     swp_decr  <= swp_op    and cycle(1);
@@ -231,11 +237,21 @@ begin
     ovr_incr  <= ovr_op    and cycle(4);
     ovr_writ  <= ovr_op    and cycle(5);
 
+    ari_op    <= (   op_sel(8)  or op_sel(9)  or op_sel(10) or op_sel(11)
+                  or op_sel(24) or op_sel(25) or op_sel(26) or op_sel(27)
+                  or op_sel(28) or op_sel(29) or op_sel(30) or op_sel(31)) and not RST;
+    ari_decr  <= ari_op and cycle(1);
+    ari_read1 <= ari_op and cycle(2);
+    ari_read2 <= ari_op and cycle(3);
+    ari_writ  <= ari_op and cycle(4);
+
     ---
     --- BUS Connections
     ---
 
     dbus_out(23 downto 16) <=  wst_out or rst_out;
+
+    alu_modf <= ir_out(7 downto 5);
 
     rst_en  <= RST;
 
@@ -250,12 +266,26 @@ begin
                        or ((   dup_writ  or nip_writ
                             or swp_writ1 or rot_writ2
                             or ovr_writ                                    ) and opr_reg1(i))
-                       or ((swp_writ2 or rot_writ1 or rot_writ3            ) and opr_reg2(i));
+                       or ((swp_writ2 or rot_writ1 or rot_writ3            ) and opr_reg2(i))
+                       or (ari_writ                                          and alu_res(i));
     end generate dbus_int_gen;
 
     -- Cycle 0   : Fetch
     -- Cycle 1   : Decode and Increment
     -- Cycle 2.. : Execute
+
+    alu_op(11) <= op_sel(31);
+    alu_op(10) <= op_sel(30);
+    alu_op(9)  <= op_sel(29);
+    alu_op(8)  <= op_sel(28);
+    alu_op(7)  <= op_sel(8);
+    alu_op(6)  <= op_sel(9);
+    alu_op(5)  <= op_sel(10);
+    alu_op(4)  <= op_sel(11);
+    alu_op(3)  <= op_sel(24);
+    alu_op(2)  <= op_sel(25);
+    alu_op(1)  <= op_sel(26);
+    alu_op(0)  <= op_sel(27);
 
     -- Read (7), Write (6), Invert (5), ShiftR (4), ShiftL (3), Inc (2), Dcr (1), Reset (0)
     pc_stat(0) <= '0';
@@ -279,19 +309,22 @@ begin
     
     wsp_stat(0) <= RST;
     wsp_stat(1) <=    pop_pop
-                   or nip_decr or nip_read
+                   or nip_decr
                    or swp_decr or swp_read1
                    or rot_decr
                    or inc_decr
                    or dup_decr
-                   or ovr_decr;
+                   or ovr_decr
+                   or ari_decr
+                   or ari_read1;
     wsp_stat(2) <= lit_push
                    or inc_incr
                    or nip_writ
                    or swp_writ1 or swp_writ2
                    or rot_writ1 or rot_writ2 or rot_writ3
                    or dup_read  or dup_writ
-                   or ovr_read  or ovr_incr  or ovr_writ;
+                   or ovr_read  or ovr_incr  or ovr_writ
+                   or ari_writ;
     wsp_stat(3) <= '0';
     wsp_stat(4) <= '0';
     wsp_stat(5) <= '0';
@@ -309,12 +342,14 @@ begin
                    or swp_writ1 or swp_writ2
                    or rot_writ1 or rot_writ2 or rot_writ3
                    or dup_writ
-                   or ovr_writ;
+                   or ovr_writ
+                   or ari_writ;
     wst_flg(7)  <=    nip_read
                    or swp_read1 or swp_read2
                    or rot_read1 or rot_read2 or rot_read3
                    or dup_read
-                   or ovr_read;
+                   or ovr_read
+                   or ari_read1 or ari_read2;
 
     rsp_stat(0) <= RST;
     rsp_stat(1) <= '0';
@@ -331,8 +366,8 @@ begin
     opr_flg1(3)  <= '0';
     opr_flg1(4)  <= '0';
     opr_flg1(5)  <= '0';
-    opr_flg1(6)  <= nip_read or swp_read1 or dup_read or rot_read1 or ovr_read;
-    opr_flg1(7)  <= nip_writ or swp_writ1 or dup_writ or rot_writ2 or ovr_writ;
+    opr_flg1(6)  <= nip_read or swp_read1 or dup_read or rot_read1 or ovr_read or ari_read1;
+    opr_flg1(7)  <= nip_writ or swp_writ1 or dup_writ or rot_writ2 or ovr_writ or ari_writ;
 
     opr_flg2(0)  <= RST;
     opr_flg2(1)  <= '0';
@@ -340,8 +375,8 @@ begin
     opr_flg2(3)  <= '0';
     opr_flg2(4)  <= '0';
     opr_flg2(5)  <= '0';
-    opr_flg2(6)  <= swp_read2 or rot_read2 or rot_read3;
-    opr_flg2(7)  <= swp_writ2 or rot_writ1 or rot_writ3;
+    opr_flg2(6)  <= swp_read2 or rot_read2 or rot_read3 or ari_read2;
+    opr_flg2(7)  <= swp_writ2 or rot_writ1 or rot_writ3 or ari_writ;
 
     rflg_out(0) <= '0';
     rflg_out(1) <= '0';
