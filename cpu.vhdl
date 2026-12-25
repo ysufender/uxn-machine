@@ -152,6 +152,11 @@ architecture Wiring of cpu is
     signal ari_read2 : bit                      := '0';
     signal ari_writ  : bit                      := '0';
 
+    signal jmp_op    : bit                      := '0';
+    signal jmp_decr  : bit                      := '0';
+    signal jmp_read  : bit                      := '0';
+    signal jmp_calc  : bit                      := '0';
+
     signal cycle     : bit_vector(7 downto 0)   := "00000001";
     signal rst_en    : bit                      := '0';
 begin
@@ -245,6 +250,11 @@ begin
     ari_read2 <= ari_op and cycle(3);
     ari_writ  <= ari_op and cycle(4);
 
+    jmp_op    <= op_sel(12) and not RST;
+    jmp_decr  <= jmp_op     and cycle(1);
+    jmp_read  <= jmp_op     and cycle(2);
+    jmp_calc  <= jmp_op     and cycle(3);
+
     ---
     --- BUS Connections
     ---
@@ -267,13 +277,14 @@ begin
                             or swp_writ1 or rot_writ2
                             or ovr_writ                                    ) and opr_reg1(i))
                        or ((swp_writ2 or rot_writ1 or rot_writ3            ) and opr_reg2(i))
-                       or (ari_writ                                          and alu_res(i));
+                       or ((ari_writ or jmp_calc                           ) and alu_res(i));
     end generate dbus_int_gen;
 
     -- Cycle 0   : Fetch
     -- Cycle 1   : Decode and Increment
     -- Cycle 2.. : Execute
 
+-- SHF (11), XOR (10), OR (9), AND (8), EQU (7), NEQ (6), GT (5), LT (4), Add (3), Sub (2), Mul (1), Div (0)
     alu_op(11) <= op_sel(31);
     alu_op(10) <= op_sel(30);
     alu_op(9)  <= op_sel(29);
@@ -282,7 +293,7 @@ begin
     alu_op(6)  <= op_sel(9);
     alu_op(5)  <= op_sel(10);
     alu_op(4)  <= op_sel(11);
-    alu_op(3)  <= op_sel(24);
+    alu_op(3)  <= op_sel(24) or jmp_calc;
     alu_op(2)  <= op_sel(25);
     alu_op(1)  <= op_sel(26);
     alu_op(0)  <= op_sel(27);
@@ -294,8 +305,9 @@ begin
     pc_stat(3) <= '0';
     pc_stat(4) <= '0';
     pc_stat(5) <= '0';
-    pc_stat(6) <= RST;
-    pc_stat(7) <= (cycle(0) or lit_push) and not RST;
+    pc_stat(6) <= RST or jmp_calc;
+    pc_stat(7) <=    ((cycle(0) or lit_push) and not RST)
+                  or jmp_decr;
 
     ir_in      <= dbus_in;
     ir_stat(0) <= RST;
@@ -310,13 +322,14 @@ begin
     wsp_stat(0) <= RST;
     wsp_stat(1) <=    pop_pop
                    or nip_decr
-                   or swp_decr or swp_read1
+                   or swp_decr  or swp_read1
                    or rot_decr
                    or inc_decr
                    or dup_decr
                    or ovr_decr
                    or ari_decr
-                   or ari_read1;
+                   or ari_read1
+                   or jmp_decr;
     wsp_stat(2) <= lit_push
                    or inc_incr
                    or nip_writ
@@ -324,7 +337,8 @@ begin
                    or rot_writ1 or rot_writ2 or rot_writ3
                    or dup_read  or dup_writ
                    or ovr_read  or ovr_incr  or ovr_writ
-                   or ari_writ;
+                   or ari_writ
+                   or jmp_read;
     wsp_stat(3) <= '0';
     wsp_stat(4) <= '0';
     wsp_stat(5) <= '0';
@@ -349,7 +363,8 @@ begin
                    or rot_read1 or rot_read2 or rot_read3
                    or dup_read
                    or ovr_read
-                   or ari_read1 or ari_read2;
+                   or ari_read1 or ari_read2
+                   or jmp_read;
 
     rsp_stat(0) <= RST;
     rsp_stat(1) <= '0';
@@ -366,7 +381,7 @@ begin
     opr_flg1(3)  <= '0';
     opr_flg1(4)  <= '0';
     opr_flg1(5)  <= '0';
-    opr_flg1(6)  <= nip_read or swp_read1 or dup_read or rot_read1 or ovr_read or ari_read1;
+    opr_flg1(6)  <= nip_read or swp_read1 or dup_read or rot_read1 or ovr_read or ari_read1 or jmp_read;
     opr_flg1(7)  <= nip_writ or swp_writ1 or dup_writ or rot_writ2 or ovr_writ or ari_writ;
 
     opr_flg2(0)  <= RST;
@@ -375,7 +390,7 @@ begin
     opr_flg2(3)  <= '0';
     opr_flg2(4)  <= '0';
     opr_flg2(5)  <= '0';
-    opr_flg2(6)  <= swp_read2 or rot_read2 or rot_read3 or ari_read2;
+    opr_flg2(6)  <= swp_read2 or rot_read2 or rot_read3 or ari_read2 or jmp_decr;
     opr_flg2(7)  <= swp_writ2 or rot_writ1 or rot_writ3 or ari_writ;
 
     rflg_out(0) <= '0';
