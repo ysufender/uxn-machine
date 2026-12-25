@@ -1,0 +1,9 @@
+#!/usr/bin/sh -e
+
+./configure "$1"
+
+mkdir -p "build/$1"
+
+ghdl --synth --out=dot "$1" > "build/$1/schema.dot"
+
+dot -Tsvg "build/$1/schema.dot" -o "build/$1/schema.svg"

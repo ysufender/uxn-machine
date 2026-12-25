@@ -48,68 +48,68 @@ architecture Wiring of cpu is
                DEMUX : out bit_vector(31 downto 0));
     end component;
 
-    signal opr_reg1 : bit_vector(7 downto 0)   := "00000000";
-    signal opr_flg1 : bit_vector(7 downto 0)   := "00000000";
+    signal opr_reg1  : bit_vector(7 downto 0)   := "00000000";
+    signal opr_flg1  : bit_vector(7 downto 0)   := "00000000";
 
-    signal opr_reg2 : bit_vector(7 downto 0)   := "00000000";
-    signal opr_flg2 : bit_vector(7 downto 0)   := "00000000";
+    signal opr_reg2  : bit_vector(7 downto 0)   := "00000000";
+    signal opr_flg2  : bit_vector(7 downto 0)   := "00000000";
 
-    signal dbus_int : bit_vector(7 downto 0)   := "00000000"; 
+    signal dbus_int  : bit_vector(7 downto 0)   := "00000000"; 
 
-    signal dbus_in  : bit_vector(7 downto 0)   := "00000000";
-    signal dbus_out : bit_vector(23 downto 0)  := "000000000000000000000000";
+    signal dbus_in   : bit_vector(7 downto 0)   := "00000000";
+    signal dbus_out  : bit_vector(23 downto 0)  := "000000000000000000000000";
 
-    signal rflg_in  : bit_vector(7 downto 0)   := "00000000";
-    signal rflg_out : bit_vector(7 downto 0)   := "00000000";
+    signal rflg_in   : bit_vector(7 downto 0)   := "00000000";
+    signal rflg_out  : bit_vector(7 downto 0)   := "00000000";
 
-    signal pc_in    : bit_vector(15 downto 0)  := "0000000100000000";
-    signal pc_out   : bit_vector(15 downto 0)  := "0000000000000000";
-    signal pc_stat  : bit_vector(7 downto 0)   := "00000000";
+    signal pc_in     : bit_vector(15 downto 0)  := "0000000100000000";
+    signal pc_out    : bit_vector(15 downto 0)  := "0000000000000000";
+    signal pc_stat   : bit_vector(7 downto 0)   := "00000000";
 
     -- Keep (7), Return (6), Short (5), OP (4 downto 0);
-    signal ir_in    : bit_vector(7 downto 0)   := "00000000";
-    signal ir_out   : bit_vector(7 downto 0)   := "00000000";
-    signal ir_stat  : bit_vector(7 downto 0)   := "00000000";
+    signal ir_in     : bit_vector(7 downto 0)   := "00000000";
+    signal ir_out    : bit_vector(7 downto 0)   := "00000000";
+    signal ir_stat   : bit_vector(7 downto 0)   := "00000000";
 
-    signal wsp_in   : bit_vector(7 downto 0)   := "00000000";
-    signal wsp_out  : bit_vector(7 downto 0)   := "00000000";
-    signal wsp_stat : bit_vector(7 downto 0)   := "00000000";
+    signal wsp_in    : bit_vector(7 downto 0)   := "00000000";
+    signal wsp_out   : bit_vector(7 downto 0)   := "00000000";
+    signal wsp_stat  : bit_vector(7 downto 0)   := "00000000";
 
-    signal rsp_in   : bit_vector(7 downto 0)   := "00000000";
-    signal rsp_out  : bit_vector(7 downto 0)   := "00000000";
-    signal rsp_stat : bit_vector(7 downto 0)   := "00000000";
+    signal rsp_in    : bit_vector(7 downto 0)   := "00000000";
+    signal rsp_out   : bit_vector(7 downto 0)   := "00000000";
+    signal rsp_stat  : bit_vector(7 downto 0)   := "00000000";
 
-    signal wst_out  : bit_vector(7 downto 0)   := "00000000";
+    signal wst_out   : bit_vector(7 downto 0)   := "00000000";
     -- Read (7), Write (6), Invert (5), ShiftR (4), ShiftL (3), Inc (2), Dcr (1), Reset (0)
-    signal wst_flg  : bit_vector(7 downto 0)   := "00000000";
+    signal wst_flg   : bit_vector(7 downto 0)   := "00000000";
 
-    signal rst_out  : bit_vector(7 downto 0)   := "00000000";
-    signal rst_flg  : bit_vector(7 downto 0)   := "00000000";
+    signal rst_out   : bit_vector(7 downto 0)   := "00000000";
+    signal rst_flg   : bit_vector(7 downto 0)   := "00000000";
 
-    signal op_sel   : bit_vector(31 downto 0)  := "00000000000000000000000000000000";
+    signal op_sel    : bit_vector(31 downto 0)  := "00000000000000000000000000000000";
 
     --- Instruction Signals
-    signal lit_op   : bit                      := '0';
-    signal lit_push : bit                      := '0';
+    signal lit_op    : bit                      := '0';
+    signal lit_push  : bit                      := '0';
 
-    signal pop_op   : bit                      := '0';
-    signal pop_pop  : bit                      := '0';
+    signal pop_op    : bit                      := '0';
+    signal pop_pop   : bit                      := '0';
 
-    signal inc_op   : bit                      := '0';
-    signal inc_decr : bit                      := '0';
-    signal inc_incr : bit                      := '0';
+    signal inc_op    : bit                      := '0';
+    signal inc_decr  : bit                      := '0';
+    signal inc_incr  : bit                      := '0';
 
-    signal nip_op   : bit                      := '0';
-    signal nip_decr : bit                      := '0';
-    signal nip_read : bit                      := '0';
-    signal nip_writ : bit                      := '0';
+    signal nip_op    : bit                      := '0';
+    signal nip_decr  : bit                      := '0';
+    signal nip_read  : bit                      := '0';
+    signal nip_writ  : bit                      := '0';
 
-    signal swp_op   : bit                      := '0';
-    signal swp_decr : bit                      := '0';
-    signal swp_read1: bit                      := '0';
-    signal swp_read2: bit                      := '0';
-    signal swp_writ1: bit                      := '0';
-    signal swp_writ2: bit                      := '0';
+    signal swp_op    : bit                      := '0';
+    signal swp_decr  : bit                      := '0';
+    signal swp_read1 : bit                      := '0';
+    signal swp_read2 : bit                      := '0';
+    signal swp_writ1 : bit                      := '0';
+    signal swp_writ2 : bit                      := '0';
 
     signal rot_op    : bit                      := '0';
     signal rot_decr  : bit                      := '0';
@@ -120,19 +120,19 @@ architecture Wiring of cpu is
     signal rot_writ2 : bit                      := '0';
     signal rot_writ3 : bit                      := '0';
 
-    signal dup_op   : bit                      := '0';
-    signal dup_decr : bit                      := '0';
-    signal dup_read : bit                      := '0';
-    signal dup_writ : bit                      := '0';
+    signal dup_op    : bit                      := '0';
+    signal dup_decr  : bit                      := '0';
+    signal dup_read  : bit                      := '0';
+    signal dup_writ  : bit                      := '0';
 
-    signal ovr_op   : bit                      := '0';
-    signal ovr_decr : bit                      := '0';
-    signal ovr_read : bit                      := '0';
-    signal ovr_incr : bit                      := '0';
-    signal ovr_writ : bit                      := '0';
+    signal ovr_op    : bit                      := '0';
+    signal ovr_decr  : bit                      := '0';
+    signal ovr_read  : bit                      := '0';
+    signal ovr_incr  : bit                      := '0';
+    signal ovr_writ  : bit                      := '0';
 
-    signal cycle  : bit_vector(7 downto 0)     := "00000001";
-    signal rst_en : bit                        := '0';
+    signal cycle     : bit_vector(7 downto 0)   := "00000001";
+    signal rst_en    : bit                      := '0';
 begin
     ---
     --- Component Connections

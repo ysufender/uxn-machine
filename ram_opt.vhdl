@@ -26,20 +26,27 @@ architecture Behavioral of ram_opt is
         return res;
     end function to_int;
 
-    function to_bv8(n : integer) return bit_vector is
-        variable res : bit_vector(7 downto 0);
-        variable val : integer := n mod 256;
+    function increment(v : bit_vector(7 downto 0)) return bit_vector is
+        variable res   : bit_vector(7 downto 0);
+        variable carry : bit := '1';
     begin
-        if val < 0 then
-            val := val + 256;
-        end if;
         for i in 0 to 7 loop
-            res(i) := bit'val(val mod 2);
-            val := val / 2;
+            res(i) := v(i) xor carry;
+            carry  := v(i) and carry;
         end loop;
         return res;
-    end function to_bv8;
+    end function increment;
 
+    function decrement(v : bit_vector(7 downto 0)) return bit_vector is
+        variable res    : bit_vector(7 downto 0);
+        variable borrow : bit := '1';
+    begin
+        for i in 0 to 7 loop
+            res(i) := v(i) xor borrow;
+            borrow := not v(i) and borrow;
+        end loop;
+        return res;
+    end function decrement;
 begin
     process(CLK)
         variable addr_i : natural;
@@ -60,9 +67,9 @@ begin
             elsif FLG(3) = '1' then
                 mem(addr_i) <= cur(6 downto 0) & '0';
             elsif FLG(2) = '1' then
-                mem(addr_i) <= to_bv8(to_int(cur) + 1);
+                mem(addr_i) <= increment(cur);
             elsif FLG(1) = '1' then
-                mem(addr_i) <= to_bv8(to_int(cur) - 1);
+                mem(addr_i) <= decrement(cur);
             end if;
         end if;
     end process;

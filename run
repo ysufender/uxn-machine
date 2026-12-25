@@ -3,6 +3,8 @@
 ./configure $1
 make
 
+ghdl -a tests/$1_tb.vhdl
+
 mkdir -p "build/$1"
 
-ghdl -r $1 --fst="build/$1/sim.fst" --stop-time=$2ns
+ghdl -r $1_tb --fst="build/$1/sim.fst" --stop-time=$2ns
