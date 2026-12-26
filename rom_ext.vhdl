@@ -18,7 +18,8 @@ end Wiring;
 -- ROM
 --
 entity rom_ext is
-    port ( ADR : in  bit_vector(15 downto 0);
+    port ( CLK : in  bit;
+           ADR : in  bit_vector(15 downto 0);
            R   : in  bit;
            DAT : out bit_vector(7 downto 0));
 end rom_ext;
@@ -65,14 +66,15 @@ architecture Wiring of rom_ext is
 
     constant MEM : bank_dat_arr_t := load_bin("build/boot.rom");
 
-    signal row            : bit_vector(255 downto 0);
-    signal col            : bit_vector(255 downto 0);
-    signal r_vec          : bank_sel_arr_t;
+    signal row           : bit_vector(255 downto 0);
+    signal col           : bit_vector(255 downto 0);
+    signal r_vec         : bank_sel_arr_t;
 
-    signal cell_dat       : bank_dat_arr_t;
-    signal cell_or_chain  : bank_dat_arr_t;
-    signal bank_dat       : cell_dat_arr_t;
-    signal or_tree        : or_tree_t;
+    signal cell_dat      : bank_dat_arr_t;
+    signal cell_or_chain : bank_dat_arr_t;
+    signal bank_dat      : cell_dat_arr_t;
+    signal or_tree       : or_tree_t;
+    signal dat_reg       : bit_vector(7 downto 0) := "00000000";
 begin
     row_dmux : demux8x256 port map ( DAT => ADR(15 downto 8), DEMUX => row );
     col_dmux : demux8x256 port map ( DAT => ADR(7 downto 0),  DEMUX => col );
@@ -107,5 +109,16 @@ begin
         end generate or_gen_layer;
     end generate or_gen_complete;
 
-    DAT <= or_tree(254);
+    process(CLK)
+    begin
+        if CLK'event and CLK = '1' then
+            if R = '1' then
+                dat_reg <= or_tree(254);
+            else
+                dat_reg <= "00000000";
+            end if;
+        end if;
+    end process;
+
+    DAT <= dat_reg;
 end Wiring;

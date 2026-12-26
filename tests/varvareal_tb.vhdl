@@ -1,7 +1,7 @@
 entity varvareal_tb is
 end varvareal_tb;
 
-architecture Simulation of varvareal_tb is
+architecture Behavioral of varvareal_tb is
     constant boot_start : bit_vector(15 downto 0) := "0000000100000000";
 
     signal clk      : bit := '0';
@@ -43,7 +43,8 @@ begin
                    BOOT_DAT => boot_dat );
 
     rom0 : entity work.rom_opt
-        port map ( ADR  => boot_adr,
+        port map ( CLK  => clk,
+                   ADR  => boot_adr,
                    R    => boot_en,
                    DAT  => rom_dat,
                    SIZE => rom_size );
@@ -96,5 +97,4 @@ begin
 
         wait;
     end process;
-
-end Simulation;
+end Behavioral;

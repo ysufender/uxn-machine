@@ -20,7 +20,7 @@ architecture Wiring of ram is
         port ( DAT   : in  bit_vector(7 downto 0);
                DEMUX : out bit_vector(255 downto 0));
     end component;
-    
+
     type cell_dat_arr_t is array (0 to 255) of bit_vector(7 downto 0);
     type or_tree_t      is array (0 to 254) of bit_vector(7 downto 0);
 
@@ -28,16 +28,21 @@ architecture Wiring of ram is
     signal flg_vec : cell_dat_arr_t;
     signal cell_dat: cell_dat_arr_t;
     signal or_tree : or_tree_t;
+
+    signal dat_reg : bit_vector(7 downto 0) := "00000000";
+    signal clk_not : bit := '1';
 begin
+    clk_not <= not CLK;
+
     addr_decoder : demux8x256 port map ( DAT => ADR, DEMUX => sel_vec );
-    
+
     rw_gen : for i in 0 to 255 generate
         flg_gen : for j in 0 to 7 generate
             flg_vec(i)(j) <= sel_vec(i) and FLG(j);
         end generate flg_gen;
-        
+
         cell_i : gpr port map ( PL  => PL,
-                                CLK => CLK,
+                                CLK => clk_not,
                                 FLG => flg_vec(i),
                                 DAT => cell_dat(i));
     end generate rw_gen;
@@ -54,6 +59,17 @@ begin
             or_tree(dst_off + j) <= or_tree(src_off + 2 * j) or or_tree(src_off + 2 * j + 1);
         end generate or_gen_layer;
     end generate or_gen_complete;
-    
-    DAT <= or_tree(254);
+
+    process(CLK)
+    begin
+        if CLK'event and CLK = '1' then
+            if FLG(7) = '1' then
+                dat_reg <= or_tree(254);
+            else
+                dat_reg <= "00000000";
+            end if;
+        end if;
+    end process;
+
+    DAT <= dat_reg;
 end Wiring;

@@ -9,7 +9,8 @@ end ram_ext_opt;
 
 architecture Behavioral of ram_ext_opt is
     type mem_t is array (0 to 65535) of bit_vector(7 downto 0);
-    signal mem : mem_t := (others => (others => '0'));
+    signal mem     : mem_t := (others => (others => '0'));
+    signal dat_reg : bit_vector(7 downto 0) := "00000000";
 
     function to_int(v : bit_vector) return natural is
         variable res : natural := 0;
@@ -41,8 +42,21 @@ architecture Behavioral of ram_ext_opt is
         end loop;
         return res;
     end function decrement;
-
 begin
+    process(CLK)
+        variable addr_i : natural;
+    begin
+        if CLK'event and CLK = '1' then
+            addr_i := to_int(ADR);
+
+            if FLG(7) = '1' then
+                dat_reg <= mem(addr_i);
+            else
+                dat_reg <= "00000000";
+            end if;
+        end if;
+    end process;
+
     process(CLK)
         variable addr_i : natural;
         variable cur    : bit_vector(7 downto 0);
@@ -69,6 +83,5 @@ begin
         end if;
     end process;
 
-    DAT <= mem(to_int(ADR)) when FLG(7) = '1' else (others => '0');
+    DAT <= dat_reg;
 end Behavioral;
-

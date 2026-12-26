@@ -1,5 +1,6 @@
 entity rom_opt is
-    port ( ADR  : in  bit_vector(15 downto 0);
+    port ( CLK  : in  bit;
+           ADR  : in  bit_vector(15 downto 0);
            R    : in  bit;
            DAT  : out bit_vector(7 downto 0);
            SIZE : out bit_vector(15 downto 0));
@@ -12,6 +13,8 @@ architecture Behavioral of rom_opt is
         mem  : mem_t;
         size : natural range 0 to 65280;
     end record;
+
+    signal dat_reg : bit_vector(7 downto 0) := "00000000";
 
     function to_int(v : bit_vector) return natural is
         variable res : natural := 0;
@@ -68,6 +71,17 @@ architecture Behavioral of rom_opt is
 
     constant IMAGE : rom_image_t := load_bin("build/boot.rom");
 begin
-    DAT  <= IMAGE.mem(to_int(ADR)) when R = '1' else (others => '0');
+    process(CLK)
+    begin
+        if CLK'event and CLK = '1' then
+            if R = '1' then
+                dat_reg <= IMAGE.mem(to_int(ADR));
+            else
+                dat_reg <= "00000000";
+            end if;
+        end if;
+    end process;
+
+    DAT  <= dat_reg;
     SIZE <= to_bv16(IMAGE.size);
 end Behavioral;

@@ -9,13 +9,8 @@ end ram_opt;
 
 architecture Behavioral of ram_opt is
     type mem_t is array (0 to 255) of bit_vector(7 downto 0);
-    signal mem : mem_t := (others => (others => '0'));
-
-    --- Debug Purposes
-    signal cell0 : bit_vector(7 downto 0);
-    signal cell1 : bit_vector(7 downto 0);
-    signal cell2 : bit_vector(7 downto 0);
-    signal cell3 : bit_vector(7 downto 0);
+    signal mem     : mem_t := (others => (others => '0'));
+    signal dat_reg : bit_vector(7 downto 0) := "00000000";
 
     function to_int(v : bit_vector) return natural is
         variable res : natural := 0;
@@ -50,6 +45,18 @@ architecture Behavioral of ram_opt is
 begin
     process(CLK)
         variable addr_i : natural;
+    begin
+        if CLK'event and CLK = '1' then
+            addr_i := to_int(ADR);
+
+            if FLG(7) = '1' then
+                dat_reg <= mem(addr_i);
+            end if;
+        end if;
+    end process;
+
+    process(CLK)
+        variable addr_i : natural;
         variable cur    : bit_vector(7 downto 0);
     begin
         if CLK'event and CLK = '0' then
@@ -74,11 +81,5 @@ begin
         end if;
     end process;
 
-    cell0 <= mem(0);
-    cell1 <= mem(1);
-    cell2 <= mem(2);
-    cell3 <= mem(3);
-
-    DAT <= mem(to_int(ADR)) when FLG(7) = '1' else (others => '0');
+    DAT <= dat_reg;
 end Behavioral;
-
